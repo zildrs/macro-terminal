@@ -2,6 +2,9 @@ import type { ViewId } from "./types";
 
 export type WidgetId =
   | "realyields"
+  | "idrisk"
+  | "usdata"
+  | "uschart"
   | "fedprob"
   | "balance"
   | "netliq"
@@ -20,6 +23,8 @@ export const VIEWS: { id: ViewId; key: string; label: string; short: string }[] 
   { id: "cross", key: "3", label: "Cross-Asset & Positioning", short: "X-ASSET" },
   { id: "intel", key: "4", label: "Calendar & Macro Intelligence", short: "INTEL" },
   { id: "overview", key: "5", label: "Overview — all modules", short: "ALL" },
+  { id: "indonesia", key: "6", label: "Indonesia — risk-on / risk-off", short: "INDONESIA" },
+  { id: "useconomy", key: "7", label: "US Economy — key releases, 5 years", short: "US ECON" },
 ];
 
 export const VIEW_BY_KEY: Record<string, ViewId> = Object.fromEntries(VIEWS.map((v) => [v.key, v.id]));
@@ -58,6 +63,15 @@ export const LAYOUTS: Record<ViewId, { id: WidgetId; cls: string }[]> = {
     { id: "risk", cls: "xl:col-start-9 xl:col-span-4 xl:row-start-1 xl:row-span-3" },
     { id: "orderflow", cls: "xl:col-start-9 xl:col-span-4 xl:row-start-4 xl:row-span-3" },
     { id: "cot", cls: "xl:col-start-1 xl:col-span-8 xl:row-start-5 xl:row-span-2" },
+  ],
+  indonesia: [
+    { id: "idrisk", cls: "xl:col-start-1 xl:col-span-7 xl:row-start-1 xl:row-span-6" },
+    { id: "fedprob", cls: "xl:col-start-8 xl:col-span-5 xl:row-start-1 xl:row-span-3" },
+    { id: "realyields", cls: "xl:col-start-8 xl:col-span-5 xl:row-start-4 xl:row-span-3" },
+  ],
+  useconomy: [
+    { id: "usdata", cls: "xl:col-start-1 xl:col-span-7 xl:row-start-1 xl:row-span-6" },
+    { id: "uschart", cls: "xl:col-start-8 xl:col-span-5 xl:row-start-1 xl:row-span-6" },
   ],
   intel: [
     { id: "events", cls: "xl:col-start-1 xl:col-span-7 xl:row-start-1 xl:row-span-6" },

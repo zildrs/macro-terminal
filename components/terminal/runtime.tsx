@@ -27,6 +27,8 @@ export function Runtime() {
       [s.fetchNews, 2 * MIN],
       [s.fetchFlows, 10 * MIN],
       [s.fetchFunding, 10 * MIN],
+      [s.fetchIdRisk, 30 * SEC],
+      [s.fetchEcon, 30 * MIN], // releases land once a day; the server re-checks FRED every 2h
       [s.touch, 5 * SEC],
     ];
     feeds.forEach(([run]) => run());
@@ -34,7 +36,7 @@ export function Runtime() {
     // A feed that failed is retried every 10 seconds until it answers.
     const retry: Record<string, () => void> = {
       quotes: s.fetchQuotes, macro: s.fetchMacro, risk: s.fetchRisk, policy: s.fetchPolicy,
-      calendar: s.fetchCalendar, news: s.fetchNews, flows: s.fetchFlows, funding: s.fetchFunding,
+      calendar: s.fetchCalendar, news: s.fetchNews, flows: s.fetchFlows, funding: s.fetchFunding, idRisk: s.fetchIdRisk, econ: s.fetchEcon,
     };
     ids.push(
       setInterval(() => {

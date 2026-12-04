@@ -12,6 +12,8 @@ const FEEDS: { key: FeedKey; label: string; what: string }[] = [
   { key: "quotes", label: "PRICES", what: "ETF and FX prices — Twelve Data (or Yahoo Finance without a key); 10Y yield — FRED; Bitcoin — Kraken" },
   { key: "macro", label: "FRED", what: "Net liquidity and Treasury yields — FRED" },
   { key: "risk", label: "RISK", what: "Risk-on / risk-off inputs — FRED and Yahoo Finance" },
+  { key: "idRisk", label: "IDN", what: "Indonesia risk — EIDO, EEM, CPER, USD/IDR (Twelve Data), Asia EM spread and real yield (FRED)" },
+  { key: "econ", label: "US", what: "US releases — CPI, PCE, payrolls, GDP, retail sales and more, five years back — FRED" },
   { key: "funding", label: "TIPS", what: "Real yields, breakevens, NFCI, SOFR and EFFR — FRED" },
   { key: "policy", label: "BIS", what: "Policy rates and CPI — BIS; Fed range, balance sheets — FRED; fed funds futures — Yahoo Finance" },
   { key: "flows", label: "ETF", what: "Flow proxy — ETF returns from Yahoo Finance" },
@@ -31,6 +33,8 @@ export function StatusBar() {
     news: !!s.news,
     book: !!s.book,
     funding: !!s.funding,
+    idRisk: !!s.idRisk,
+    econ: !!s.econ,
   };
   const downCount = FEEDS.filter((f) => s.down[f.key]).length;
   return (
@@ -61,7 +65,7 @@ export function StatusBar() {
       </span>
       <span className="ml-auto hidden shrink-0 items-center gap-3 lg:flex">
         <span className="flex items-center gap-1"><Key>⌘K</Key> / <Key>/</Key> command</span>
-        <span className="flex items-center gap-1"><Key>1</Key>–<Key>5</Key> module</span>
+        <span className="flex items-center gap-1"><Key>1</Key>–<Key>7</Key> module</span>
         <span className="flex items-center gap-1"><Key>Esc</Key> clear cursor</span>
       </span>
     </footer>

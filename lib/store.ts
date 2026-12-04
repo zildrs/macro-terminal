@@ -5,6 +5,7 @@ import type {
   BookPayload,
   CalendarEvent,
   FlowRow,
+  EconPayload,
   FundingPayload,
   MacroPayload,
   MacroSeries,
@@ -18,7 +19,7 @@ import type {
 } from "./types";
 
 /** Feeds the terminal polls. A key is in `down` while its last request failed. */
-export type FeedKey = "quotes" | "macro" | "risk" | "policy" | "calendar" | "news" | "flows" | "book" | "funding";
+export type FeedKey = "quotes" | "macro" | "risk" | "policy" | "calendar" | "news" | "flows" | "book" | "funding" | "idRisk" | "econ";
 
 interface TerminalState {
   // layout / navigation
@@ -37,12 +38,18 @@ interface TerminalState {
   macro: MacroPayload | null;
   series: MacroSeries | null;
   risk: RiskSnapshot | null;
+  /** Indonesian market risk score (tab 6). */
+  idRisk: RiskSnapshot | null;
   policy: PolicyPayload | null;
   calendar: CalendarEvent[] | null;
   news: NewsItem[] | null;
   flows: { rows: FlowRow[]; asOf: string } | null;
   book: BookPayload | null;
   funding: FundingPayload | null;
+  /** Key US releases, five years back (tab 7). */
+  econ: EconPayload | null;
+  /** Indicator shown in the US data chart. */
+  econKey: string;
   down: Partial<Record<FeedKey, boolean>>;
   /** Wall clock, refreshed every few seconds, for "x minutes ago" labels. 0 during SSR. */
   now: number;
@@ -64,6 +71,9 @@ interface TerminalState {
   fetchFlows: () => Promise<void>;
   fetchBook: () => Promise<void>;
   fetchFunding: () => Promise<void>;
+  fetchIdRisk: () => Promise<void>;
+  fetchEcon: () => Promise<void>;
+  setEconKey: (k: string) => void;
 }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -77,7 +87,7 @@ export const useTerminal = create<TerminalState>((set, get) => {
     if (!!get().down[key] !== failed) set({ down: { ...get().down, [key]: failed } });
   };
   /** Fetch one feed into one store field; on failure keep the last good value and flag the feed. */
-  const feed = <K extends "risk" | "policy" | "calendar" | "news" | "flows" | "book" | "funding">(key: K, url: string) => async () => {
+  const feed = <K extends "risk" | "idRisk" | "policy" | "calendar" | "news" | "flows" | "book" | "funding" | "econ">(key: K, url: string) => async () => {
     try {
       set({ [key]: await getJson<TerminalState[K]>(url) } as Pick<TerminalState, K>);
       mark(key, false);
@@ -99,12 +109,15 @@ export const useTerminal = create<TerminalState>((set, get) => {
     macro: null,
     series: null,
     risk: null,
+    idRisk: null,
     policy: null,
     calendar: null,
     news: null,
     flows: null,
     book: null,
     funding: null,
+    econ: null,
+    econKey: "cpi",
     down: {},
     now: 0,
 
@@ -166,5 +179,8 @@ export const useTerminal = create<TerminalState>((set, get) => {
     fetchFlows: feed("flows", "/api/flows"),
     fetchBook: feed("book", "/api/orderbook"),
     fetchFunding: feed("funding", "/api/funding"),
+    fetchEcon: feed("econ", "/api/useconomy"),
+    setEconKey: (econKey) => set({ econKey }),
+    fetchIdRisk: feed("idRisk", "/api/risk/id"),
   };
 });

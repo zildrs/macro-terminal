@@ -9,7 +9,8 @@ import { RealYieldsPanel } from "./real-yields-panel";
 import { AssetChart, CotTracker, OrderflowRadar } from "@/components/modules/cross-asset";
 import { EventStream, NewsFeed } from "@/components/modules/intel";
 import { CapitalFlowMatrix, NetLiquidityChart, YieldCurveRadar } from "@/components/modules/liquidity";
-import { RiskRegime } from "@/components/modules/risk";
+import { IndonesiaRisk, RiskRegime } from "@/components/modules/risk";
+import { UsDataChart, UsDataTable } from "@/components/modules/us-economy";
 import { useTerminal } from "@/lib/store";
 import { LAYOUTS, type WidgetId } from "@/lib/views";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,9 @@ const WIDGETS: Record<WidgetId, React.ComponentType> = {
   events: EventStream,
   news: NewsFeed,
   risk: RiskRegime,
+  idrisk: IndonesiaRisk,
+  usdata: UsDataTable,
+  uschart: UsDataChart,
 };
 
 export function Terminal() {
