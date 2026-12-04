@@ -41,7 +41,7 @@ const ETF_GROUP = ["SPY", "QQQ", "EWJ", "EWG", "GLD", "SLV", "USO", "CPER"];
 
 // ---------------------------------------------------------------- Market-hours-aware cache lifetimes
 
-function usSessionOpen(now = new Date()): boolean {
+export function usSessionOpen(now = new Date()): boolean {
   const d = now.getUTCDay();
   const m = now.getUTCHours() * 60 + now.getUTCMinutes();
   return d >= 1 && d <= 5 && m >= 13 * 60 + 25 && m <= 21 * 60 + 5; // covers both EST and EDT

@@ -6,7 +6,7 @@ import { LegendDot, Panel, SourceTag } from "@/components/ui/panel";
 import { axisProps, ChartTip, cursorProps, GRID_STROKE, longDate, monthTick, SERIES } from "@/components/ui/chart";
 import { RISK_OFF_AT, RISK_ON_AT } from "@/lib/risk";
 import { useTerminal } from "@/lib/store";
-import type { RiskIndicator, RiskPillar, RiskStatus, Tone } from "@/lib/types";
+import type { RiskIndicator, RiskPillar, RiskSnapshot, RiskStatus, Tone } from "@/lib/types";
 import { cn, dirClass, fmt, fmtSigned } from "@/lib/utils";
 
 export const RISK_STYLE: Record<RiskStatus, { cls: string; Icon: typeof TrendingUp; label: string }> = {
@@ -98,13 +98,13 @@ function IndicatorTable({ title, rows }: { title: string; rows: RiskIndicator[] 
         <div
           key={r.key}
           role="row"
-          title={`${r.label}: ${fmtSigned(r.z, 2)}σ vs its 1-year average → ${TONE_WORD[r.tone]} signal (${fmtSigned(r.signal, 2)}). ${r.live ? "Live via Hyperliquid; 1D = change since the last official close." : `Latest ${r.asOf}.`}`}
+          title={`${r.label}: ${fmtSigned(r.z, 2)}σ vs its 1-year average → ${TONE_WORD[r.tone]} signal (${fmtSigned(r.signal, 2)}). ${r.live ? "Live price; 1D = change since the last official close." : `Latest ${r.asOf}.`}`}
           className="flex h-[14px] items-center gap-2 text-2xs leading-none hover:bg-raised"
         >
           <span role="rowheader" className="flex min-w-0 flex-1 items-center gap-1 truncate text-ink-2">
             {r.label}
             {r.live && (
-              <span className="h-1 w-1 shrink-0 animate-pulse rounded-full bg-up" title="Live: last close moved by Hyperliquid's price since then" aria-label="live" />
+              <span className="h-1 w-1 shrink-0 animate-pulse rounded-full bg-up" title="Live price" aria-label="live" />
             )}
           </span>
           <span role="cell" className="num w-14 shrink-0 text-right text-ink">
@@ -133,13 +133,13 @@ function IndicatorTable({ title, rows }: { title: string; rows: RiskIndicator[] 
 
 const SCORE_TICKS = [0, 20, 40, 60, 80, 100];
 
-function LiveTag({ at }: { at: string }) {
+function LiveTag({ at, note }: { at: string; note: string }) {
   const now = useTerminal((s) => s.now);
   const age = Math.max(0, Math.round(((now || Date.now()) - Date.parse(at)) / 1000));
   return (
     <span
       className="num flex items-center gap-1 rounded-sm border border-up/40 bg-up/10 px-1 text-2xs leading-[14px] text-up"
-      title={`S&P 500, Nasdaq, Bitcoin and the dollar move live with Hyperliquid prices (taken ${new Date(at).toLocaleTimeString()}). VIX, HY spread, AUD/JPY and stress are daily FRED prints.`}
+      title={`${note} Live prices taken ${new Date(at).toLocaleTimeString()}.`}
     >
       <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-up" />
       LIVE{age >= 60 ? ` ${Math.round(age / 60)}m` : ""}
@@ -149,12 +149,57 @@ function LiveTag({ at }: { at: string }) {
 
 export function RiskRegime() {
   const risk = useTerminal((s) => s.risk);
+  return (
+    <RiskPane
+      risk={risk}
+      title="Risk-On / Risk-Off"
+      tag="M3"
+      source={risk?.liveAt ? "FRED+HL" : (risk?.source ?? "FRED")}
+      sourceTitle={risk?.liveAt ? "Daily history: FRED (and SPY closes). Live prices: Hyperliquid." : undefined}
+      liveNote="S&P 500, Nasdaq, Bitcoin and the dollar move live with Hyperliquid prices; VIX is the live Cboe index (via CNBC). HY spread, AUD/JPY and stress are daily FRED prints."
+    />
+  );
+}
+
+export function IndonesiaRisk() {
+  const risk = useTerminal((s) => s.idRisk);
+  const down = useTerminal((s) => !!s.down.idRisk);
+  return (
+    <RiskPane
+      risk={risk}
+      down={down}
+      title="Indonesia Risk-On / Risk-Off"
+      tag="ID"
+      source="TD+FRED"
+      sourceTitle="EIDO, EEM, CPER and USD/IDR: Twelve Data. Asia EM corporate spread and US real yield: FRED. S&P 500 and dollar: FRED/SPY, live via Hyperliquid. BI rate and CPI: BIS."
+      liveNote="S&P 500 and the dollar move live with Hyperliquid prices; USD/IDR follows the latest FX quote. EIDO, EEM and CPER are daily closes (EIDO stands in for the Jakarta Composite, which no free feed carries)."
+    />
+  );
+}
+
+function RiskPane({
+  risk,
+  down,
+  title,
+  tag,
+  source,
+  sourceTitle,
+  liveNote,
+}: {
+  risk: RiskSnapshot | null;
+  down?: boolean;
+  title: string;
+  tag: string;
+  source: string;
+  sourceTitle?: string;
+  liveNote: string;
+}) {
   const nonce = useTerminal((s) => s.cursorNonce);
 
   if (!risk) {
     return (
-      <Panel title="Risk-On / Risk-Off" tag="M3">
-        <div className="flex flex-1 items-center justify-center text-2xs text-ink-3">Loading risk indicators…</div>
+      <Panel title={title} tag={tag}>
+        <div className="flex flex-1 items-center justify-center text-2xs text-ink-3">{down ? "Risk indicators unavailable — source not responding, retrying…" : "Loading risk indicators…"}</div>
       </Panel>
     );
   }
@@ -164,12 +209,12 @@ export function RiskRegime() {
 
   return (
     <Panel
-      title="Risk-On / Risk-Off"
-      tag="M3"
+      title={title}
+      tag={tag}
       right={
         <>
-          {risk.liveAt && <LiveTag at={risk.liveAt} />}
-          <SourceTag source={risk.liveAt ? "FRED+HL" : risk.source} title={risk.liveAt ? "Daily history: FRED (and SPY closes). Live prices: Hyperliquid." : undefined} asOf={risk.asOf} />
+          {risk.liveAt && <LiveTag at={risk.liveAt} note={liveNote} />}
+          <SourceTag source={source} title={sourceTitle} asOf={risk.asOf} />
         </>
       }
       bodyClassName="cq-size gap-1.5"
@@ -230,7 +275,7 @@ export function RiskRegime() {
           </ResponsiveContainer>
         </div>
         <p className="mt-0.5 shrink-0 text-[9px] leading-[11px] text-ink-3">
-          Signal = level vs its own 1-year average (σ), sign flipped for risk-off gauges. Green = risk-on, red = risk-off. Pulsing dot = live via Hyperliquid.
+          Signal = level vs its own 1-year average (σ), sign flipped for risk-off gauges. Green = risk-on, red = risk-off. Pulsing dot = live price.
         </p>
       </div>
     </Panel>

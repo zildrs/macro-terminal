@@ -16,8 +16,8 @@ import { clamp } from "./utils";
 
 export type RiskKey = "SPX" | "NDX" | "BTC" | "AUDJPY" | "VIX" | "HY" | "USD" | "STRESS";
 
-interface RiskDef {
-  key: RiskKey;
+export interface RiskDef {
+  key: string;
   label: string;
   side: "ON" | "OFF";
   decimals: number;
@@ -26,7 +26,7 @@ interface RiskDef {
   weekly?: boolean;
 }
 
-export const RISK_DEFS: RiskDef[] = [
+export const RISK_DEFS: (RiskDef & { key: RiskKey })[] = [
   { key: "SPX", label: "S&P 500 (SPY)", side: "ON", decimals: 0, unit: "", chgKind: "pct" },
   { key: "NDX", label: "Nasdaq", side: "ON", decimals: 0, unit: "", chgKind: "pct" },
   { key: "BTC", label: "Bitcoin", side: "ON", decimals: 0, unit: "", chgKind: "pct" },
@@ -38,11 +38,11 @@ export const RISK_DEFS: RiskDef[] = [
 ];
 
 /** Daily series aligned on one grid of trading dates, oldest first. */
-export interface RiskInputs {
+export interface RiskInputs<K extends string = RiskKey> {
   dates: string[];
-  series: Record<RiskKey, number[]>;
+  series: Record<K, number[]>;
   /** Each series' own latest observation date, where it lags the grid (values carry forward). */
-  lastDates?: Partial<Record<RiskKey, string>>;
+  lastDates?: Partial<Record<K, string>>;
 }
 
 export const RISK_ON_AT = 60;
@@ -145,11 +145,16 @@ function buildPillars(x: RiskInputs, macro: MacroSeries): RiskPillar[] {
 }
 
 export function computeRisk(x: RiskInputs, macro: MacroSeries, source: DataSource, fetchedAt?: string): RiskSnapshot {
+  return scoreRisk(RISK_DEFS, x, buildPillars(x, macro), source, fetchedAt);
+}
+
+/** Score any set of indicators with the method above; `pillars` are supplied by the caller. */
+export function scoreRisk<K extends string>(defs: (RiskDef & { key: K })[], x: RiskInputs<K>, pillars: RiskPillar[], source: DataSource, fetchedAt?: string): RiskSnapshot {
   const n = x.dates.length;
   if (n < 30) throw new Error("risk: not enough history");
   const i = n - 1;
 
-  const indicators: RiskIndicator[] = RISK_DEFS.map((def) => {
+  const indicators: RiskIndicator[] = defs.map((def) => {
     const arr = x.series[def.key];
     // Changes are measured back from the indicator's own latest print, not from a carried-forward value.
     const own = x.lastDates?.[def.key] ?? x.dates[i];
@@ -177,7 +182,7 @@ export function computeRisk(x: RiskInputs, macro: MacroSeries, source: DataSourc
     };
   });
 
-  const compositeAt = (j: number) => RISK_DEFS.reduce((s, def) => s + signalOf(def, zAt(x.series[def.key], j)), 0) / RISK_DEFS.length;
+  const compositeAt = (j: number) => defs.reduce((s, def) => s + signalOf(def, zAt(x.series[def.key], j)), 0) / defs.length;
   // Only score days that have a reasonably full look-back window behind them.
   const start = Math.max(n - HISTORY, Math.min(WINDOW - 1, n - 1));
   const history = [];
@@ -196,7 +201,7 @@ export function computeRisk(x: RiskInputs, macro: MacroSeries, source: DataSourc
     onCount: indicators.filter((d) => d.tone === "on").length,
     offCount: indicators.filter((d) => d.tone === "off").length,
     indicators,
-    pillars: buildPillars(x, macro),
+    pillars,
     history,
   };
 }

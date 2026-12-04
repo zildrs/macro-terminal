@@ -1,4 +1,4 @@
-export type ViewId = "overview" | "cb" | "liquidity" | "cross" | "intel";
+export type ViewId = "overview" | "cb" | "liquidity" | "cross" | "intel" | "indonesia" | "useconomy";
 
 export type AssetGroup = "FX" | "Commodities" | "Indices" | "Rates" | "Crypto";
 
@@ -335,4 +335,36 @@ export interface FundingPayload {
   sofrVsEffr: FundingStat;
   /** Trailing year of daily DFII10 and T10YIE, percent. */
   history: { date: string; real: number; breakeven: number }[];
+}
+
+/** One US economic release series for the US Economy tab (tab 7). */
+export interface EconIndicator {
+  key: string;
+  label: string;
+  group: "Inflation" | "Labor" | "Growth" | "Consumer & housing" | "Rates & trade";
+  /** FRED series id and how it was transformed, e.g. "CPIAUCSL, YoY %". */
+  source: string;
+  freq: "D" | "W" | "M" | "Q";
+  unit: string;
+  decimals: number;
+  /** +1 when a higher reading is hawkish for the Fed (hotter inflation or activity), −1 when dovish, 0 neutral. */
+  hawkishWhenUp: 1 | -1 | 0;
+  /** Why markets outside the US care. */
+  impact: string;
+  /** Period of the latest reading (first day of the month/quarter for monthly/quarterly data). */
+  date: string;
+  value: number;
+  prior: number | null;
+  yearAgo: number | null;
+  min5y: number;
+  max5y: number;
+  /** Share of the past 5 years' readings at or below the latest, 0–100. */
+  pct5y: number;
+  /** Five years of readings (daily series thinned to weekly). */
+  history: { date: string; value: number }[];
+}
+
+export interface EconPayload {
+  indicators: EconIndicator[];
+  fetchedAt: string;
 }
